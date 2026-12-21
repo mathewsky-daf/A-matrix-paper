@@ -33,21 +33,21 @@ gkeep.name <- levels(d0$GKeep)
 
 
 ## Pedigree from KMDR ----
-kmd.login <- ASBP_KMD_login(katmandoo_url = "https://lavml093/strawberry") #mathewsk, see Edge for password
-ped0 <- KMDR::export_pedigree_info(url = kmd.login$url,
-                                   token = kmd.login$token,
-                                   genotypes = gkeep.name,
-                                   columns=list("GenotypeName","GenotypeAliasName","FemaleParentName",
-                                                "MaleParentName","FamilyGroup"),
-                                   purdy_level = 0,
-                                   generations = 100, # will give x generations back
-                                   include_founder_order=TRUE,
-                                   set_blanks_to_NA = TRUE,
-                                   check_alias = TRUE, # TRUE means will check the Alias column as well
-                                   use_captions = FALSE)
+# kmd.login <- ASBP_KMD_login(katmandoo_url = "https://lavml093/strawberry") #mathewsk, see Edge for password
+# ped0 <- KMDR::export_pedigree_info(url = kmd.login$url,
+#                                    token = kmd.login$token,
+#                                    genotypes = gkeep.name,
+#                                    columns=list("GenotypeName","GenotypeAliasName","FemaleParentName",
+#                                                 "MaleParentName","FamilyGroup"),
+#                                    purdy_level = 0,
+#                                    generations = 100, # will give x generations back
+#                                    include_founder_order=TRUE,
+#                                    set_blanks_to_NA = TRUE,
+#                                    check_alias = TRUE, # TRUE means will check the Alias column as well
+#                                    use_captions = FALSE)
 
-# ped0 <- read.xlsx("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Pedigree/Full pedigree list.xlsx",
-#                   sheet = "Pedigree")
+ped0 <- read.xlsx("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Pedigree/Full pedigree list.xlsx",
+                  sheet = "Pedigree")
 names(ped0)
 names(ped0) <- gsub("GenotypeName", "Genotype", names(ped0))
 
