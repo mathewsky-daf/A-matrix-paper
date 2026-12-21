@@ -25,10 +25,9 @@ mantel_results <- data.frame(
   stringsAsFactors = FALSE
 )
 
-
 # Loop through all pedigree depths
 for(X in 1:length(ainv.ls)) {#X =1
-  tmp.ainv <- ainv.ls[[X]][2:6]  #Manual, excludes pedigree file
+  tmp.ainv <- ainv.ls[[X]][2:length(ainv.ls[[X]])]  #Manual, excludes pedigree file
   matrices <- list()
   # Change from sparse to full and extract the matrices for the current level
   for(Y in 1:length(tmp.ainv)){
@@ -40,10 +39,10 @@ for(X in 1:length(ainv.ls)) {#X =1
   # Perform Mantel tests for every combination of matrices within a pedigree depth
   matrix_names <- names(matrices)
   
-  for (i in 1:(length(matrices) - 1)) {# i=1
+  for (i in 2:(length(matrices) - 1)) {# i=1
     
     for (j in (i + 1):length(matrices)) { #j=2
-      
+      # print(paste("AINV=", names(ainv.ls)[X], "; Matrix1=" i, "; Matrix2=" j))
       # Perform the Mantel test
       mantel_result <- mantel(matrices[[i]], matrices[[j]], method = "pearson", permutations = 999)
       
@@ -55,7 +54,7 @@ for(X in 1:length(ainv.ls)) {#X =1
       mantel_results <- rbind(
         mantel_results,
         data.frame(
-          Level = paste0("A", X),
+          Level = names(ainv.ls)[X],
           Matrix1 = matrix_names[i],
           Matrix2 = matrix_names[j],
           Mantel_r = mantel_r,
