@@ -39,11 +39,11 @@ for(X in 1:length(ainv.ls)) {#X =1
   # Perform Mantel tests for every combination of matrices within a pedigree depth
   matrix_names <- names(matrices)
   
-  for (i in 2:(length(matrices) - 1)) {# i=1
+  for (i in 1:(length(matrices) - 1)) {# i=1
     
     for (j in (i + 1):length(matrices)) { #j=2
       
-      print(paste("AINV=", names(ainv.ls)[X],"; Matrix1=", i, "; Matrix2=", j))
+      print(paste("AINV=", names(ainv.ls)[X],"; Matrix1=", names(matrices)[i], "; Matrix2=", names(matrices)[j]))
       
       # Perform the Mantel test
       mantel_result <- mantel(matrices[[i]], matrices[[j]], method = "pearson", permutations = 999)
