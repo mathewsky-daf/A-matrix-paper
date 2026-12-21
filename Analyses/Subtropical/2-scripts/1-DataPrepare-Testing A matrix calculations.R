@@ -18,13 +18,15 @@ require(tidyverse)
 require(pedicure)
 require(asreml)
 require(dwreml)
+require(openxlsx)
 require(AGHmatrix)
 source("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Katie/Strawberry Breeding Program/KMDR/ASBP_KMD_login.R")
-source("../../Analyses/00-functions/Pedigree4-Ngenerations.R")
+source("Analyses/00-functions/Pedigree4-Ngenerations.R")
+source("Analyses/00-functions/mat2sparse.R")
 
 ## Import data ----
-load("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/BS22000/2023-24/1 Subtropical 2023-24/1 Maroochy/MRF Trials 2024/Analyses/Input/s2024-clean-spatial.RData")
-d0 <- s2024_spatial
+load("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/BS22000/2024-25/1 Subtropical 2024-25/1 Maroochy/MRF Trials 2025/Analyses/Input/s2125-clean-spatial.RData")
+d0 <- s2125_spatial
 
 head(d0)
 
@@ -32,22 +34,22 @@ head(d0)
 gkeep.name <- levels(d0$GKeep)
 
 
-## Pedigree from KMDR ----
-kmd.login <- ASBP_KMD_login(katmandoo_url = "https://lavml093/strawberry") #mathewsk, see Edge for password
-ped0 <- KMDR::export_pedigree_info(url = kmd.login$url,
-                                   token = kmd.login$token,
-                                   genotypes = gkeep.name,
-                                   columns=list("GenotypeName","GenotypeAliasName","FemaleParentName",
-                                                "MaleParentName","FamilyGroup"),
-                                   purdy_level = 0,
-                                   generations = 100, # will give x generations back
-                                   include_founder_order=TRUE,
-                                   set_blanks_to_NA = TRUE,
-                                   check_alias = TRUE, # TRUE means will check the Alias column as well
-                                   use_captions = FALSE)
+## Pedigree ----
+# kmd.login <- ASBP_KMD_login(katmandoo_url = "https://lavml093/strawberry") #mathewsk, see Edge for password
+# ped0 <- KMDR::export_pedigree_info(url = kmd.login$url,
+#                                    token = kmd.login$token,
+#                                    genotypes = gkeep.name,
+#                                    columns=list("GenotypeName","GenotypeAliasName","FemaleParentName",
+#                                                 "MaleParentName","FamilyGroup"),
+#                                    purdy_level = 0,
+#                                    generations = 100, # will give x generations back
+#                                    include_founder_order=TRUE,
+#                                    set_blanks_to_NA = TRUE,
+#                                    check_alias = TRUE, # TRUE means will check the Alias column as well
+#                                    use_captions = FALSE)
 
-# ped0 <- read.xlsx("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Pedigree/Full pedigree list.xlsx",
-#                   sheet = "Pedigree")
+ped0 <- read.xlsx("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Pedigree/Full pedigree list.xlsx",
+                  sheet = "Pedigree")
 names(ped0)
 names(ped0) <- gsub("GenotypeName", "Genotype", names(ped0))
 
@@ -110,24 +112,27 @@ ainv.ls <- lapply(ped.ls, function(x){x$self <- 0
 # tail(p.nrm)
 
 #Now add in ainv for AIsweep
-ainv.ls[[8]] <- ainv.ls[[7]]
-ainv.ls[[8]]$a.ainv <- AIsweep(ainv.ls[[8]]$a.ainv, keep = gkeep.name)
-ainv.ls[[8]]$p.nrm <- AIsweep(ainv.ls[[8]]$p.nrm, keep = gkeep.name)
-ainv.ls[[8]]$agh.2 <- AIsweep(ainv.ls[[8]]$agh.2, keep = gkeep.name)
-ainv.ls[[8]]$agh.8 <- AIsweep(ainv.ls[[8]]$agh.8, keep = gkeep.name)
+# ainv.ls[[8]] <- ainv.ls[[7]]
+# ainv.ls[[8]]$a.ainv <- AIsweep(ainv.ls[[8]]$a.ainv, keep = gkeep.name)
+# ainv.ls[[8]]$p.nrm <- AIsweep(ainv.ls[[8]]$p.nrm, keep = gkeep.name)
+# ainv.ls[[8]]$agh.2 <- AIsweep(ainv.ls[[8]]$agh.2, keep = gkeep.name)
+# ainv.ls[[8]]$agh.8 <- AIsweep(ainv.ls[[8]]$agh.8, keep = gkeep.name)
 
 # KO getting this error 250319 for ainv.ls[[8]]$p.nrm <- AIsweep(ainv.ls[[8]]$p.nrm, keep = gkeep.name)
 # Error in y[(x[, 2] - 1) * nrow + x[, 1]] <- x[, 3] : 
 #   only 0's may be mixed with negative subscripts
 
-names(ainv.ls) <- c(paste0("A", 2:7), "AF", "AI")
+#names(ainv.ls) <- c(paste0("A", 2:7), "AF", "AI")
+names(ainv.ls) <- c(paste0("A", 2:7), "AF")
 
-unlist(lapply(ainv.ls, function(x) mean(attr(x$a.ainv,'inbreeding')[gkeep.name]))) #coefficient of inbreeding not returned for AIsweep
+unlist(lapply(ainv.ls, function(x) mean(attr(x$a.ainv,'inbreeding')[gkeep.name]))) 
 unlist(lapply(ainv.ls, function(x) mean(attr(x$p.nrm,'F')[gkeep.name])))
 
 ## Compare the values from the different algorithms
 lapply(ainv.ls, function(x) {c(dim(x$a.ainv), dim(x$p.nrm), dim(x$agh.2), dim(x$agh.8))})
-# Curiously the ag.2 returns 1 less row for A4 does it for agh.8 too  A5 and above
+# KO 261221. Same number of levels for A2 to A7 for all, but AF is different.
+# 26127     3 26127     3 26122     3 26124     3
+
 x <- ped.ls[[4]] #names(ped.ls)
 x$self <- 0
 ped <- x
@@ -193,6 +198,10 @@ subset(x1, row=="2015-068" & column=="Red_Rhapsody")
 #KLM2025-05-12: shows that agh.2 is now 0 not NA.
 #      row       column a.ainv p.nrm        agh.2        agh.8
 # 2015-068 Red_Rhapsody      0     0 1.191516e-15 0.0001900691
+
+# KO 261221 - different again.
+# row       column     a.ainv p.nrm agh.2     agh.8
+# 279 2015-068 Red_Rhapsody -0.8333333  -0.5  -0.5 -0.500348
 
 
 subset(ped2, Genotype %in% c("2015-068", "Red_Rhapsody"))
@@ -261,10 +270,10 @@ dim(A.2sp)
 
 a.cf <- cbind.data.frame(A.nrmsp, A.2sp)
 head(a.cf)
-names(a.cv) <- c("row.n","col.n", "val.n", "row.2", "col.2", "val.2")
-subset(a.cv, row.n!=row.2) #0
-subset(a.cv, col.n!=col.2) #0
-subset(a.cv, val.n!=val.2) #0, so everything matches before solve...
+names(a.cf) <- c("row.n","col.n", "val.n", "row.2", "col.2", "val.2")
+subset(a.cf, row.n!=row.2) #0
+subset(a.cf, col.n!=col.2) #0
+subset(a.cf, val.n!=val.2) #0, so everything matches before solve...
 
 Ai.nrm <- solve(as.matrix(A.nrm))
 Ai.2 <- solve(A.2)
@@ -292,9 +301,7 @@ ai.cf <- merge(Ai.nrmsp, Aip.nrm, by = c("row", "col"), all.y = TRUE)
 names(ai.cf)
 subset(ai.cf, val != value)
 subset(ai.cf, is.na(val)==TRUE)
-# row col val value
-# 203  76  37  NA     0
-Ai.nrm[76, 37] #0
+# Ai.nrm[76, 37] #0
 Aip.nrm.df <- data.frame(Aip.nrm)
 subset(Aip.nrm.df, value==0)
 
@@ -333,16 +340,19 @@ lapply(cf0.diff, function(x) summary(x$pn.a2))
 lapply(cf0.diff, function(x) summary(x$pn.a8))
 lapply(cf0.diff, function(x) summary(x$a2.a8))
 
-#Check where agh.2 has one less record than other calculations
+#Check where agh.2 has different number records than other calculations
 lapply(cf0.diff, function(x) x[is.na(x$agh.2)==TRUE,])
+# $AF
+# row column a.ainv p.nrm agh.2        agh.8 ai.pn ai.a2         ai.a8 pn.a2         pn.a8 a2.a8
+# 645    301    228      0     0    NA           NA     0    NA            NA    NA            NA    NA
+# 9735  3327   1024      0     0    NA 9.428961e-04     0    NA -9.428961e-04    NA -9.428961e-04    NA
+# 10493 3562   1669      0     0    NA           NA     0    NA            NA    NA            NA    NA
+# 10879 3677   1669      0     0    NA           NA     0    NA            NA    NA            NA    NA
+# 11023 3725   1261      0     0    NA 9.526886e-05     0    NA -9.526886e-05    NA -9.526886e-05    NA
 x <- cf0.diff[[3]]
 head(x)
 subset(x, is.na(pn.a2)==TRUE)
 
-
-#p.rnm = agh.2 always.
-#A.inv is always different
-#agh.8 is different from agh.2 for all generation numbers
 
 ## Subset phenotypic data for traits of interest -------------------------------
 unique(d0$Trait)
@@ -354,7 +364,7 @@ names(d1)
 
 ## Output data for analyses ----------------------------------------------------
 
-save(list = c("d1", "ped.ls","ainv.ls"), file = paste0("3-RData/", Sys.Date(), "-Data4Analysis.RData"))
+save(list = c("d1", "ped.ls","ainv.ls"), file = paste0("Analyses/Subtropical/3-RData/", Sys.Date(), "Subtropical-Data4Analysis.RData"))
 
 
 #####################
