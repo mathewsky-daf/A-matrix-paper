@@ -42,7 +42,9 @@ for(X in 1:length(ainv.ls)) {#X =1
   for (i in 2:(length(matrices) - 1)) {# i=1
     
     for (j in (i + 1):length(matrices)) { #j=2
-      # print(paste("AINV=", names(ainv.ls)[X], "; Matrix1=" i, "; Matrix2=" j))
+      
+      print(paste("AINV=", names(ainv.ls)[X],"; Matrix1=", i, "; Matrix2=", j))
+      
       # Perform the Mantel test
       mantel_result <- mantel(matrices[[i]], matrices[[j]], method = "pearson", permutations = 999)
       
@@ -72,4 +74,4 @@ mantel_results
 mantel_results %>%
   filter(Mantel_r == min(Mantel_r, na.rm = TRUE))
 
-save(list = c("mantel_results"), file = paste0("3-RData/", today(), "-MantelTests.RData"))
+save(list = c("mantel_results"), file = paste0("3-RData/", lubridate::today(),"-MantelTests.RData"))
