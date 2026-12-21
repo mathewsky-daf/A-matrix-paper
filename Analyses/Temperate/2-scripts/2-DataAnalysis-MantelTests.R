@@ -6,10 +6,14 @@
 # Description: Mantel tests between A-matrices
 # - Output data to .RData for analysis
 
+
+## Setup ----
+rm(list = ls())
 require(vegan)
+source("../00-functions/sparse2mat.R")
 
 ## Import data ----
-load(paste0("3-RData/", "2025-05-23", "-Data4Analysis.RData"))
+load(paste0("3-RData/", "2026-12-17", "-Data4Analysis.RData"))
 
 # Create an empty data frame to store the results
 mantel_results <- data.frame(
@@ -21,29 +25,24 @@ mantel_results <- data.frame(
   stringsAsFactors = FALSE
 )
 
+
 # Loop through all pedigree depths
-for (X in 2:7) {
-  
+for(X in 1:length(ainv.ls)) {#X =1
+  tmp.ainv <- ainv.ls[[X]][2:6]  #Manual, excludes pedigree file
+  matrices <- list()
   # Change from sparse to full and extract the matrices for the current level
-  a.ainv.f <- sp2Matrix(ainv.ls[[paste0("A", X)]]$a.ainv) # .f = full matrix, not sparse
-  p.nrm.f <- sp2Matrix(ainv.ls[[paste0("A", X)]]$p.nrm)
-  agh.2.f <- sp2Matrix(ainv.ls[[paste0("A", X)]]$agh.2)
-  agh.8.f <- sp2Matrix(ainv.ls[[paste0("A", X)]]$agh.8)
-  
-  # List of matrices to compare
-  matrices <- list(
-    a.ainv = a.ainv.f,
-    p.nrm = p.nrm.f,
-    agh.2 = agh.2.f,
-    agh.8 = agh.8.f
-  )
+  for(Y in 1:length(tmp.ainv)){
+    # matrices[[Y]] <- sp2Matrix(tmp.ainv[[Y]])
+    matrices[[Y]] <- sparse2mat(tmp.ainv[[Y]])
+  }
+  names(matrices) <- names(tmp.ainv)
   
   # Perform Mantel tests for every combination of matrices within a pedigree depth
   matrix_names <- names(matrices)
   
-  for (i in 1:(length(matrices) - 1)) {
+  for (i in 1:(length(matrices) - 1)) {# i=1
     
-    for (j in (i + 1):length(matrices)) {
+    for (j in (i + 1):length(matrices)) { #j=2
       
       # Perform the Mantel test
       mantel_result <- mantel(matrices[[i]], matrices[[j]], method = "pearson", permutations = 999)
