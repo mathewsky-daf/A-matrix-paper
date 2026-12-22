@@ -14,19 +14,20 @@
 
 ## Setup ----
 rm(list = ls())
+library(openxlsx)
 require(tidyverse)
 require(pedicure)
 require(asreml)
 require(dwreml)
 require(dwrPlus)
 require(AGHmatrix)
-source("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Katie/Strawberry Breeding Program/KMDR/ASBP_KMD_login.R")
+# source("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Katie/Strawberry Breeding Program/KMDR/ASBP_KMD_login.R")
 source("../../Analyses/00-functions/Pedigree4-Ngenerations.R")
 #source("../../Analyses/00-functions/mat2sparse.R")
 
 ## Import data ----
-load("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/BS22000/2023-24/1 Subtropical 2023-24/1 Maroochy/MRF Trials 2024/Analyses/Input/s2024-clean-spatial.RData")
-d0 <- s2024_spatial
+load("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/BS22000/2025-26/1 Subtropical 2025-26/1 Maroochy/Analyses/Input/s2226-clean-spatial.RData")
+d0 <- s2226_spatial
 
 head(d0)
 
@@ -34,21 +35,21 @@ head(d0)
 gkeep.name <- levels(d0$GKeep)
 
 ## Pedigree from KMDR ----
-kmd.login <- ASBP_KMD_login(katmandoo_url = "https://lavml093/strawberry") #mathewsk, see Edge for password
-ped0 <- KMDR::export_pedigree_info(url = kmd.login$url,
-                                   token = kmd.login$token,
-                                   genotypes = gkeep.name,
-                                   columns=list("GenotypeName","GenotypeAliasName","FemaleParentName",
-                                                "MaleParentName","FamilyGroup"),
-                                   purdy_level = 0,
-                                   generations = 100, # will give x generations back
-                                   include_founder_order=TRUE,
-                                   set_blanks_to_NA = TRUE,
-                                   check_alias = TRUE, # TRUE means will check the Alias column as well
-                                   use_captions = FALSE)
+# kmd.login <- ASBP_KMD_login(katmandoo_url = "https://lavml093/strawberry") #mathewsk, see Edge for password
+# ped0 <- KMDR::export_pedigree_info(url = kmd.login$url,
+#                                    token = kmd.login$token,
+#                                    genotypes = gkeep.name,
+#                                    columns=list("GenotypeName","GenotypeAliasName","FemaleParentName",
+#                                                 "MaleParentName","FamilyGroup"),
+#                                    purdy_level = 0,
+#                                    generations = 100, # will give x generations back
+#                                    include_founder_order=TRUE,
+#                                    set_blanks_to_NA = TRUE,
+#                                    check_alias = TRUE, # TRUE means will check the Alias column as well
+#                                    use_captions = FALSE)
 
-# ped0 <- read.xlsx("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Pedigree/Full pedigree list.xlsx",
-#                   sheet = "Pedigree")
+ped0 <- read.xlsx("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Pedigree/Full pedigree list.xlsx",
+                  sheet = "Pedigree")
 names(ped0)
 names(ped0) <- gsub("GenotypeName", "Genotype", names(ped0))
 
@@ -68,10 +69,10 @@ nrow(subset(ped1, FemaleParentName==MaleParentName & FemaleParentName !=0))  #0 
 ## Discussed with KO and agreed that extracting once from KMD is the way forward.
 
 ped.ls <- list()
-for(i in 1:6) ped.ls[[i]] <-  ped.Ngen(ped.full=ped1, gen2select=gkeep.name, me = "GenotypeName", mum = "FemaleParentName",
+for(i in 1:10) ped.ls[[i]] <-  ped.Ngen(ped.full=ped1, gen2select=gkeep.name, me = "GenotypeName", mum = "FemaleParentName",
                                        dad = "MaleParentName", ngen = i)
-ped.ls[[7]] <- ped1
-names(ped.ls) <- c(paste0("A", 2:7), "AF")
+ped.ls[[11]] <- ped1
+names(ped.ls) <- c(paste0("A", 2:11), "AF")
 unlist(lapply(ped.ls, nrow))
 
 ped2 <- checkPed(ped1)
@@ -79,7 +80,7 @@ head(ped2)
 tail(ped2)
 
 ## Generate Ainverse matrices --------------------------------------------------
-inb.founder <- 1e-06
+inb.founder <- 1-0.5^1
 
 #See if you can put in Genotypes names instead of row and column
 ainv.ls <- lapply(ped.ls, function(x){x$self <- 0
@@ -87,7 +88,7 @@ ainv.ls <- lapply(ped.ls, function(x){x$self <- 0
                                       x$coi[!is.na(x$self)] <- NA
                                       x.ped <- checkPed(x, self = "self", coi="coi",f = inb.founder, verbose = TRUE)
                                       a.ainv <- asreml::ainverse(x.ped, fgen = list("self", inb.founder))
-                                      p.nrm <- pedicure::nrm(x.ped, self = "self", coi = NULL, f = inb.founder, inverse = TRUE, zap=1e-10)
+                                      p.nrm <- pedicure::nrm(x.ped, self = "self", coi = "coi", f = inb.founder, inverse = TRUE, zap=1e-10)
                                       agh.2 <- mat2sparse(solve(Amatrix(x.ped[, 1:3], ploidy = 2)), tol = 1e-10)
                                       dgh.2 <- mat2sparse(solve(Amatrix(x.ped[, 1:3], ploidy = 2, dominance = TRUE)), tol = 1e-10)
                                       agh.8 <- mat2sparse(solve(Amatrix(x.ped[, 1:3], ploidy = 8)), tol = 1e-10)
@@ -120,8 +121,12 @@ names2rm <- c("SiteName", "TrialTypeName", "TrialNumber", "Genotype.orig", "Work
 
 d1 <- data.frame(droplevels(subset(d0, Trait %in% trait2keep, select = names(d0[!names(d0) %in% names2rm]))))
 
-d1$HarvestWeek <- factor(d1$HarvestWeek, levels = c(paste0("0", 4:9), 10:22, "endAug"))
+d1$HarvestWeek <- as.character(d1$HarvestWeek)
+d1$HarvestWeek[nchar(d1$HarvestWeek)==1] <- paste0("0", d1$HarvestWeek[nchar(d1$HarvestWeek)==1])
+d1$HarvestWeek <- factor(d1$HarvestWeek, levels = c(paste0("0", 4:9), 10:23, "endAug"))
+sort(unique(d1$HarvestWeek))
 levels(d1$HarvestWeek)
+
 names(d1) <- gsub("Trait", "TH", names(d1))
 d1$Trait <- factor(unlist(lapply(strsplit(as.character(d1$TH), "_"), function(x) x[1])))
 d1 <- d1[order(d1$Trait, d1$Year, d1$HarvestWeek, d1$Plot),]
@@ -136,11 +141,10 @@ levels(d1$TYH)
 d1$GDrop <- as.character(d1$GDrop)
 d1$GDrop[d1$Genotype == "Phenomenal"] <- "Phenomenal"
 d1$GKeep[d1$Genotype == "Phenomenal"] <- NA
-d1$GDrop <- as.factor(d1$GDrop)
-d1$GKeep <- factor(d1$GKeep)
 d1$GDrop <- factor(d1$GDrop)
-
+d1$GKeep <- factor(d1$GKeep)
 levels(d1$GDrop)
+levels(d1$GKeep)
 
 ## Output data for analyses ----------------------------------------------------
 
