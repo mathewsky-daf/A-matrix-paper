@@ -57,13 +57,14 @@ ggsave(p1, file = "4-output/2026-12-22-Temperate-RawDataPlot.png")
 s.ainv <- ainv.ls$AF$a.ainv
 s.abar <- mean(attr(s.ainv,'inbreeding')[levels(d2$GKeep)])  
 
-
+asreml.license.offline(2)
 asreml.options(ai.sing = TRUE, workspace  ="16GB", pworkspace = "16GB")
 start.time <- Sys.time()
 ide.pred.ls <- list()
 ped.pred.ls <- list()
 results <- data.frame()
-for(i in 56:nlevels(d2$TYH)){ # i=10 , n = 220
+for(i in 1:nlevels(d2$TYH)){ # i=10 , n = 220
+  print(paste("Iteration = ", i))
   tyh.tmp <- levels(d2$TYH)[i]
   d.tmp <- data.frame(droplevels(subset(d2, TYH == tyh.tmp)))
   
@@ -214,6 +215,9 @@ for(i in 56:nlevels(d2$TYH)){ # i=10 , n = 220
     results <- rbind(results, iter_res)
     ped.pred.ls[[i]] <- pred2.df
     ide.pred.ls[[i]] <- pred1
+    
+    save(list = c("i", "results", "ped.pred.ls", "ide.pred.ls"),
+         file = "tmp.RData")
 } # end i loop: tyh
 
 ppred.df <- ped.pred.ls %>% bind_rows()
