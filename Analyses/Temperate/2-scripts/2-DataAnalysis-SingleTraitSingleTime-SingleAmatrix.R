@@ -11,10 +11,11 @@
 ## Setup ----
 rm(list = ls())
 require(tidyverse)
+require(openxlsx)
 require(asreml)
 
 ## Import data ----
-load(paste0("3-RData/", Sys.Date(), "-Data4Analysis.RData"))
+load(paste0("3-RData/2026-12-22-Data4Analysis.RData"))
 
 ped0 <- read.xlsx("G:/Delivery/R&DDel/HortForestSc/Horticulture/STRWBERY/BREED/Pedigree/Full pedigree list.xlsx",
                   sheet = "Pedigree")
@@ -34,10 +35,18 @@ d.sum <- d1 %>% group_by(TYH) %>%
              pcNAgeno = round(sum(sapply(split(Value, factor(GKeep)), function(x) all(is.na(x)))) / n_distinct(GKeep) * 100, 1))
 d.sum
 
-## Exploratory Data Analysis ----------------
-names(d1)
+#Determine year-weeks to remove cos no point analysing
+subset(d.sum, pcNAplot>90)
+subset(d.sum, nUniqueValue==1)
 
-p1 <- ggplot(droplevels(subset(d1, Trait %in% c("avfrtwt", "yldpp"))),
+tyh2rm <- unique(c(subset(d.sum, pcNAplot>90)$TYH), subset(d.sum, nUniqueValue==1)$TYH)
+
+d2 <- droplevels(subset(d1, !(TYH %in% tyh2rm)))
+
+## Exploratory Data Analysis ----------------
+names(d2)
+
+p1 <- ggplot(droplevels(subset(d2, Trait %in% c("avfrtwt", "yldpp"))),
              aes(HarvestWeek, Value)) + geom_point() + 
              facet_grid(Trait ~ Year, scales = "free_y")
 p1
@@ -46,7 +55,7 @@ ggsave(p1, file = "4-output/2026-12-22-Temperate-RawDataPlot.png")
 
 ## Loop over TYH level -----
 s.ainv <- ainv.ls$AF$a.ainv
-s.abar <- mean(attr(s.ainv,'inbreeding')[levels(d1$GKeep)])  
+s.abar <- mean(attr(s.ainv,'inbreeding')[levels(d2$GKeep)])  
 
 
 asreml.options(ai.sing = TRUE, workspace  ="16GB", pworkspace = "16GB")
@@ -54,9 +63,9 @@ start.time <- Sys.time()
 ide.pred.ls <- list()
 ped.pred.ls <- list()
 results <- data.frame()
-for(i in 1:2){#nlevels(d1$TYH)){ # i=10 , n = 220
-  tyh.tmp <- levels(d1$TYH)[i]
-  d.tmp <- data.frame(droplevels(subset(d1, TYH == tyh.tmp)))
+for(i in 56:nlevels(d2$TYH)){ # i=10 , n = 220
+  tyh.tmp <- levels(d2$TYH)[i]
+  d.tmp <- data.frame(droplevels(subset(d2, TYH == tyh.tmp)))
   
   asr1 <- asreml(fixed = Value ~ GDrop, 
                  random =~ GKeep + Block,
