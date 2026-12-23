@@ -39,7 +39,7 @@ d.sum
 subset(d.sum, pcNAplot>90)
 subset(d.sum, nUniqueValue==1)
 
-tyh2rm <- unique(c(subset(d.sum, pcNAplot>90)$TYH), subset(d.sum, nUniqueValue==1)$TYH)
+tyh2rm <- unique(c(subset(d.sum, pcNAplot>90)$TYH, subset(d.sum, nUniqueValue==1)$TYH))
 
 d2 <- droplevels(subset(d1, !(TYH %in% tyh2rm)))
 
@@ -63,7 +63,7 @@ start.time <- Sys.time()
 ide.pred.ls <- list()
 ped.pred.ls <- list()
 results <- data.frame()
-for(i in 1:nlevels(d2$TYH)){ # i=10 , n = 220
+for(i in 161:nlevels(d2$TYH)){ # i=161 , n = 220
   print(paste("Iteration = ", i))
   tyh.tmp <- levels(d2$TYH)[i]
   d.tmp <- data.frame(droplevels(subset(d2, TYH == tyh.tmp)))
