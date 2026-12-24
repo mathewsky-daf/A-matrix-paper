@@ -226,12 +226,79 @@ ipred.df <- ide.pred.ls %>% bind_rows()
 pred.df <- merge(ipred.df, ppred.df, by = c("TYH", "GKeep"), all.y = TRUE)
 
 
-save(list = c("out.df", "pred.df"), file = paste0("3-RData/", today(), "SingleTraitSingleTime-SingleMatrix.RData"))
+save(list = c("results", "pred.df"), file = paste0("3-RData/", today(), "SingleTraitSingleTime-SingleMatrix.RData"))
 
 end.time <- Sys.time()
 end.time - start.time  #KLM 2hours 
+
 save.image()
 
 
+## Summariseing results ------------
+names(results)
+results <- results %>% add_column(Week = unlist(lapply(strsplit(results$TYH, split="_"), function(x) x[3])), .before = "nPlot")
+results <- results %>% add_column(Year = unlist(lapply(strsplit(results$TYH, split="_"), function(x) x[2])), .before = "Week")
+results <- results %>% add_column(Trait = unlist(lapply(strsplit(results$TYH, split="_"), function(x) x[1])), .before = "Year")
+
+save.image()
+head(results)
+
+# Which ones didn't converge
+subset(results, converge1 != TRUE) #0
+subset(results, converge2 != TRUE) #0 good
+
+#Singularities?
+subset(results, singular1==TRUE)
+subset(results, singular2==TRUE) #None
+
+## AIsweep - is it different?
+p1 <- ggplot(droplevels(subset(results, Trait %in% c("avfrtwt", "yldpp"))), 
+             aes(addvar, addvar.ai, color = Year)) + geom_point() +
+      facet_wrap(~Trait, scales = "free")
+p1
+#Right so AIsweep is not working - maybe in dwreml???
+save(list = c("d.tmp", "s.ainv"), file = "4DWREML.RData")
 
 
+## Now let's look at the genetic variances for the cumulative traits ----
+p1 <- ggplot(droplevels(subset(results, !Trait %in% c("avfrtwt", "yldpp"))),
+             aes(Year, genvar)) + geom_point() + 
+             facet_wrap(~Trait, scales = "free")
+p1
+subset(results, Trait %in% "cavfrtwt")
+unique(subset(d2, Trait %in% "cavfrtwt")$Year)
+unique(subset(d2, Trait %in% "cyldpp")$Year)
+
+#OK -so I have discovered that we need to add the cumulative avfrtwt and yldpp traits because _endMay is not for all years.
+
+
+## Now let's look at the genetic variances for the cumulative traits ----
+p1 <- ggplot(droplevels(subset(results, Trait %in% c("avfrtwt", "yldpp"))),
+             aes(Week, genvar)) + geom_point() + 
+  facet_wrap(Trait ~ Year, scales = "free", nrow = 2)
+p1
+
+p1 <- ggplot(droplevels(subset(results, Trait %in% c("avfrtwt", "yldpp"))),
+             aes(genvar, tgenvar)) + geom_point() + 
+  facet_wrap(Trait ~ Year, scales = "free", nrow = 2)
+p1
+
+p1 <- ggplot(droplevels(subset(results, Trait %in% c("avfrtwt", "yldpp"))),
+             aes(x = Week)) + 
+            geom_col(aes(y = tgenvar), fill = "grey80") + 
+            geom_col(aes(y = addvar), fill = "steelblue") +
+  facet_wrap(Trait ~ Year, scales = "free", nrow = 2) + 
+  ylab("Total Genetic Variance") + 
+  theme(axis.text.x = element_text(size = 6, angle = 45))
+p1
+
+ggsave(p1, file = "4-output/2026-12-24-Temperate-TotalvsAddGeneticVariance.png")
+
+save.image(file = "3-RData/2026-12-24-Temperate-SingleMatrix-withAIsweep.RData")
+
+hist(results$r2[results$r2 > 0])
+hist(results$H2)
+
+#####################
+### END OF SCRIPT ###
+#####################
